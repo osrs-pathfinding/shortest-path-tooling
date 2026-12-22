@@ -139,7 +139,7 @@ public class PluginSettings implements ShortestPathConfig, KeyedValues {
     private int costTeleportationMinigames = 0;
     private int costWildernessObelisks = 0;
     private int costSeasonalTransports = 0;
-    private int costBankVisit = 0;
+    private int costBankVisit = 10;
 
     // -------------------------------------------------------------------------
     // Unlocks (config-declared states the game does not expose)
