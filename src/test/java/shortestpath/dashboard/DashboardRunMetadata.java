@@ -28,7 +28,7 @@ public final class DashboardRunMetadata {
         run.routeModeId = presetId;
         run.teleportationItems = "inventory " + config.inventoryTeleportItems().name()
             + ", bank " + config.bankTeleportItems().name()
-            + (config.unownedTeleportItems() ? ", unowned" : "");
+            + ", " + config.teleportItemCheck();
         run.lumbridgeDiaryEliteStub = lumbridgeDiaryEliteStub;
         run.useTeleportationMinigames = config.useTeleportationMinigames();
     }

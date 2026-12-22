@@ -7,6 +7,7 @@ import shortestpath.poh.JewelleryBoxTier;
 import shortestpath.ShortestPathConfig;
 import shortestpath.settings.PreferredBank;
 import shortestpath.settings.RespawnPoint;
+import shortestpath.settings.TeleportItemCheck;
 import shortestpath.settings.TeleportItemFilter;
 import shortestpath.settings.TeleportationItem;
 import shortestpath.settings.KeyedValues;
@@ -65,7 +66,7 @@ public class PluginSettings implements ShortestPathConfig, KeyedValues {
     private boolean useSpiritTrees = true;
     private TeleportItemFilter inventoryTeleportItems = TeleportItemFilter.NONE;
     private TeleportItemFilter bankTeleportItems = TeleportItemFilter.NONE;
-    private boolean unownedTeleportItems = false;
+    private TeleportItemCheck teleportItemCheck = TeleportItemCheck.CARRIED;
     private boolean teleportationItemsEnabled = true;
     private boolean useTeleportationTablets = true;
     private boolean useTeleportationLevers = true;
@@ -169,7 +170,7 @@ public class PluginSettings implements ShortestPathConfig, KeyedValues {
             case "useSpiritTrees": return useSpiritTrees;
             case "inventoryTeleportItems": return inventoryTeleportItems;
             case "bankTeleportItems": return bankTeleportItems;
-            case "unownedTeleportItems": return unownedTeleportItems;
+            case "teleportItemCheck": return teleportItemCheck;
             case "teleportationItemsEnabled": return teleportationItemsEnabled;
             case "useTeleportationTablets": return useTeleportationTablets;
             case "useTeleportationLevers": return useTeleportationLevers;
@@ -258,7 +259,7 @@ public class PluginSettings implements ShortestPathConfig, KeyedValues {
     @Override
     public TeleportItemFilter bankTeleportItems() { return bankTeleportItems; }
     @Override
-    public boolean unownedTeleportItems() { return unownedTeleportItems; }
+    public TeleportItemCheck teleportItemCheck() { return teleportItemCheck; }
     public boolean teleportationItemsEnabled() { return teleportationItemsEnabled; }
     public boolean useTeleportationTablets() { return useTeleportationTablets; }
     public boolean useTeleportationLevers() { return useTeleportationLevers; }
@@ -358,14 +359,14 @@ public class PluginSettings implements ShortestPathConfig, KeyedValues {
     public void setUseSpiritTrees(boolean v) { useSpiritTrees = v; }
     public void setInventoryTeleportItems(TeleportItemFilter v) { inventoryTeleportItems = v; }
     public void setBankTeleportItems(TeleportItemFilter v) { bankTeleportItems = v; }
-    public void setUnownedTeleportItems(boolean v) { unownedTeleportItems = v; }
+    public void setTeleportItemCheck(TeleportItemCheck v) { teleportItemCheck = v; }
 
     /** Sets the three teleport item settings to what one of the plugin's old combined modes meant. */
     public void setUseTeleportationItems(TeleportationItem mode) {
         Map<String, Object> values = mode.settings();
         setInventoryTeleportItems((TeleportItemFilter) values.get("inventoryTeleportItems"));
         setBankTeleportItems((TeleportItemFilter) values.get("bankTeleportItems"));
-        setUnownedTeleportItems((Boolean) values.get("unownedTeleportItems"));
+        setTeleportItemCheck((TeleportItemCheck) values.get("teleportItemCheck"));
     }
     public void setTeleportationItemsEnabled(boolean v) { teleportationItemsEnabled = v; }
     public void setUseTeleportationTablets(boolean v) { useTeleportationTablets = v; }
