@@ -119,9 +119,7 @@ public class ConfigParityTest {
         ALLOWLIST.put("currencyThreshold",
             "10_000_000 vs 100_000 — generous so currency gates never block committed scenarios (documented twin class-doc exception)");
         ALLOWLIST.put("inventoryTeleportItems",
-            "NONE vs ALL — presets always stub it per-row (documented twin class-doc exception)");
-        ALLOWLIST.put("bankTeleportItems",
-            "NONE vs ALL — presets always stub it per-row (documented twin class-doc exception)");
+            "NONE vs PERMANENT — presets always stub it per-row (documented twin class-doc exception)");
     }
 
     /**

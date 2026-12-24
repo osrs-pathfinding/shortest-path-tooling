@@ -38,8 +38,7 @@ import shortestpath.poh.PohMountedItem;
  * intentional exceptions:
  * <ul>
  *   <li>{@code calculationCutoff} = 500 (interface default is 5 — far too small for long routes)</li>
- *   <li>{@code inventoryTeleportItems} and {@code bankTeleportItems} = {@code NONE} (profiles always set these
- *       explicitly)</li>
+ *   <li>{@code inventoryTeleportItems} = {@code NONE} (profiles always set this explicitly)</li>
  *   <li>{@code currencyThreshold} = 10 000 000 (generous; ensures currency-gated routes are never
  *       blocked by a threshold)</li>
  * </ul>
@@ -139,7 +138,7 @@ public class PluginSettings implements ShortestPathConfig, KeyedValues {
     private int costTeleportationMinigames = 0;
     private int costWildernessObelisks = 0;
     private int costSeasonalTransports = 0;
-    private int costBankVisit = 10;
+    private int costBankVisit = 0;
 
     // -------------------------------------------------------------------------
     // Unlocks (config-declared states the game does not expose)
