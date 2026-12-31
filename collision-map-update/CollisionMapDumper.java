@@ -938,6 +938,13 @@ public class CollisionMapDumper
 		APE_ATOLL_JAIL_DOOR_4800(4800),
 		APE_ATOLL_JAIL_DOOR_4801(4801),
 
+		// Locked. The building is entered by its ladders or the rope from the warehouse basement.
+		APE_ATOLL_MARIM_BAMBOO_DOOR_4807(4807, 2744, 2767, 0),
+
+		// The monkey skull room under the Ape Atoll temple is locked until the hard Western
+		// Provinces diary is done. The plugin crosses the door with transports.
+		APE_ATOLL_MONKEY_SKULL_DOOR_14974(14974, 2777, 9195, 0),
+
 		ARDOUGNE_BASEMENT_CELL_DOOR_35795(35795),
 
 		// Locked Ardougne crossings are handled by transport requirements.
@@ -977,6 +984,13 @@ public class CollisionMapDumper
 		SLEPE_SANCTUARY_SOUTH_DOOR_37937(37937, 3726, 3350, 1),
 		SLEPE_SANCTUARY_NORTH_DOOR_37937(37937, 3723, 3367, 1),
 		SLEPE_SANCTUARY_NORTH_DOOR_37938(37938, 3724, 3367, 1),
+
+		// The Shaman Caves gates are locked: one needs a lockpick and 50 Thieving, the
+		// other 50 Strength. The plugin crosses them with transports.
+		SHAMAN_CAVES_LOCKPICK_GATE_2913(2913, 2809, 9332, 0),
+		SHAMAN_CAVES_LOCKPICK_GATE_2912(2912, 2810, 9332, 0),
+		SHAMAN_CAVES_STRENGTH_GATE_2923(2923, 2809, 9314, 0),
+		SHAMAN_CAVES_STRENGTH_GATE_2922(2922, 2810, 9314, 0),
 
 		CELL_DOOR_9562(9562),
 

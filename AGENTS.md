@@ -134,6 +134,7 @@ land in the Gradle log — usable when the Var Inspector panel can't copy.
 | `scripts/rebuild_bank_tsv.py` | Merge `bankTileDump` output into submodule `destinations/game_features/bank.tsv`. |
 | `scripts/compare_collision_maps.py` | Edge-flag diff between two `collision-map.zip` artifacts. |
 | `scripts/collision_zip.py` | Shared reader library for `collision-map.zip` (imported by other scripts). |
+| `scripts/transport_lookup.py` | Compact lookups of plugin transport rows (near a tile, in a box or walking area, by object ID or text) and item groups. |
 | `scripts/analyse_dashboard_runs.py` | Compare two sets of dashboard `report.json` files, per-route deltas. |
 | `scripts/import_issues.py` | Sync upstream Skretzo/shortest-path issues/PRs into local datasets. |
 | `scripts/benchmark_smoke.py` | Runs `benchmark` as collisionlab/osrs-benchmarks does and checks its output (in CI). Changing its arguments or output means updating osrs-benchmarks too. |
@@ -146,7 +147,7 @@ land in the Gradle log — usable when the Var Inspector panel can't copy.
 | `scripts/pr_common.py` | Shared helpers imported by the three PR tools, not run directly: one subprocess seam, own-commit range and fork base against a pinned reduction base (`--old-base` override and fallback), merge probe, fork-base diff guard for Gradle files and the `version=` line, gh JSON helper, optional token counter, fail-closed commit-text lint. |
 | `scripts/pr_inventory.py` | Inventory of open upstream PRs from `--min-number`: `--ledger FILE` joins hand-written dispositions, `--md FILE` and `--json FILE` write the snapshot and sidecar, `--prev FILE` flags changes, the release block lists what master gained since `--release-tag` with token totals. Read-only towards GitHub; fetches heads into `refs/pr-inventory/N`. |
 | `scripts/pr_gate.py` | Per-PR gate: `--repo R --base upstream/master (--head REF or --pr N) [--worktree DIR] [--keep] [--json FILE]`. Fork-base diff guard, detached worktree, Gradle build, test and checkstyle, `check_tsv.py`, `validate_data.py --plugin`, token delta reported but never gating. Exit 0 pass, 1 refused or failed, 2 unusable input. |
-| `scripts/push_pr_fix.py` | The only push path for contributor PR branches: `(--pr N or --url URL --branch B) [--src REF] [--expect SHA] [--allow-inherited SHA] [--go]`. Dry run by default, lease read with `ls-remote`, refusals, lint of new or reworded commits. Checklist in `docs/push-safety.md`. |
+| `scripts/push_pr_fix.py` | The only push path for contributor PR branches: `(--pr N or --url URL --branch B) [--src REF] [--expect SHA] [--inherit-from REF] [--allow-inherited SHA] [--backup] [--go]`. Dry run by default, lease read with `ls-remote`, refusals, lint of new or reworded commits. `--inherit-from` also compares the pushed commits with a contributor's original commits on a read-only ref, so a pick that only gains a credit line is classed as reworded; `--backup` makes a create-only copy of a head on a `backup/` branch of the maintainer's fork and reads it back after the push. Checklist in `docs/push-safety.md`. |
 
 ### Submodule scripts (`shortest-path/scripts/`)
 
