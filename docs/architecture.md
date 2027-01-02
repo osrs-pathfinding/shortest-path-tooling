@@ -7,8 +7,8 @@ plugin shell reduced to lifecycle ordering and event forwarding.
 This shape is implemented. The extraction stack that produced it landed
 directly on upstream `master` in the 1.22.x release line (first tagged in
 `v1.22.2`); the individual stack pull requests were closed rather than
-merged. Everything below describes upstream `master` as of 2026-12-07
-(`46d876fb`).
+merged. Everything below describes upstream `master` as of 2026-12-24
+(`a30478fa0`).
 
 Historical records of how it got here: the pre-extraction inventory in
 [architecture-survey.md](architecture-survey.md), the move order in
@@ -25,7 +25,7 @@ follows the same rules:
   is the model: facts are values, not events.
 - Change notification flows inward only. Producers declare "what changed"
   to `RefreshCoordinator` as method calls (`configChanged`,
-  `gameStateChanged`, `spellbookChanged`, ...); the coordinator is the only
+  `gameStateChanged`, `playerStateChanged`, ...); the coordinator is the only
   caller of `PathScheduler`'s restart policy. No service reaches sideways
   to trigger a sibling's recompute.
 - The plugin shell keeps lifecycle ordering, thin `@Subscribe` forwarders,
@@ -78,9 +78,9 @@ anchors moved into the self-anchored `ResourceLoader`, the `override()`
 reads folded into the settings service, and the `isInsidePoh`/`POH_*`
 statics moved into `PohService`. The last residual, `DebugOverlayPanel`'s
 `super(plugin)` call, went when the panel switched to the no-arg
-`OverlayPanel` constructor; the debug overlays now live in a local dev
-plugin in the test tree (`src/test/java/shortestpath/debug/`), so they do
-not ship.
+`OverlayPanel` constructor; the debug overlays now live in the test tree
+(`src/test/java/shortestpath/overlay/`) and are run by a local dev plugin
+(`src/test/java/shortestpath/debug/`), so they do not ship.
 
 `PluginDependencyRuleTest` enforces the rule. It lives in the plugin's own
 test tree and runs in upstream CI (`tests.yml` runs `./gradlew test`), so
@@ -109,17 +109,19 @@ A* `package-info` (no RuneLite mutable client state in
 
 ## Design decisions
 
-### The gate-verdict contract stays test-only
+### The gate-verdict contract stays internal
 
 `Requirements.check(...)` stays package-private and the `RejectionReason`
-enum (nineteen constants) stays internal instrumentation. Any consumer
-outside tests widens the API. The cheapest legitimate future consumer is
-per-gate rejection tallies in the local debug plugin. "Why can't I use
-this" tooltips built on the verdicts are rejected: the tooltip overlay
-walks only the computed path, which holds transports that passed every
-gate, so the feature would first need rejected-transport rendering and
-hit-testing. Exposing verdicts over the plugin-message API belongs to any
-future protocol design, not here.
+enum (nineteen constants) stays internal instrumentation. `gates(...)`,
+the chain without the item check, is public because `PathfinderConfig`
+calls it on refresh. The one consumer of the reason itself is the local
+debug plugin, whose map tooltips read it as text through
+`PathfinderConfig.explainUnavailable`; no shipped feature does. "Why can't
+I use this" tooltips built on the verdicts are rejected: the tooltip
+overlay walks only the computed path, which holds transports that passed
+every gate, so the feature would first need rejected-transport rendering
+and hit-testing. Exposing verdicts over the plugin-message API belongs to
+any future protocol design, not here.
 
 ### `BankVisitState` replaces the positional `boolean` at seams
 
@@ -127,14 +129,14 @@ The banked/unbanked flag that crosses package boundaries is an enum at API
 surfaces — `BankVisitState.CARRIED` and `BankVisitState.BANKED` — in the
 availability views (`getTransportsPacked`, `getUsableTeleports`,
 `getTransportAvailability`), `TransportEligibility.usable`, `PathStep`,
-and the search-state signatures. Internals stay primitive: `state & 1`,
-the visited-bit encoding and the twin visited arrays are storage, not
-readability problems. There is no general flags container — league,
-free-to-play and sailing status are per-refresh account facts (snapshot
-inputs), not mid-search state transitions; the bank visit is the only
-confirmed second search dimension. It landed as its own mechanical change
-because it crossed the engine, the middleware, the shell and the test
-twins.
+and the search-state signatures. Internals stay primitive: the A* core
+numbers its states as two per tile and reads the bank visit back with
+`state & 1`, which is storage, not a readability problem. There is no
+general flags container — league, free-to-play and sailing status are
+per-refresh account facts (snapshot inputs), not mid-search state
+transitions; the bank visit is the only confirmed second search dimension.
+It landed as its own mechanical change because it crossed the engine, the
+middleware, the shell and the test twins.
 
 ## Diagram
 
@@ -193,7 +195,7 @@ flowchart TD
 
     subgraph Present["Presentation"]
         API["api/ - PluginMessageHandler, PluginMessageTargets, MenuVerbs"]
-        TPres["presentation/ - PathAnnotator, RoutePlanner"]
+        TPres["presentation/ - PathAnnotator, RoutePlanner, RoutePlan"]
         PathOv["overlay/ - path rendering overlays"]
         HighOv["overlay/ - highlight overlay"]
     end
@@ -211,7 +213,7 @@ flowchart TD
     Items -->|item pools| RC
     Trees -->|tree set| RC
     POH -->|region facts| RC
-    Sail -->|boat state| RC
+    Sail -->|boat state| PF
     Cfg -->|projects| RP
     Cfg -->|config changed| RCO
     Items -->|items changed| RCO
@@ -220,8 +222,9 @@ flowchart TD
     Trees -->|menu scrape| Geo
     RCO -->|sole policy caller - client to worker| Sched
     Sched -->|submit search| PF
-    Sched -->|submit search| SailEng
     PF --> AStar
+    PF -->|sailing part of a route| SailEng
+    SailEng --> AStar
     Sched -->|records outcomes| Diag
     RC --> Gates
     RP --> Gates
@@ -230,11 +233,13 @@ flowchart TD
     TSV -->|destinations and transports| Gates
     Leagues --> Gates
     Gates -->|availability views| PF
-    API -->|queries restarts and menu verbs| Sched
+    API -->|queries and menu verbs| Sched
+    API -->|target requests| RCO
     API -->|config payload| Cfg
     TPres -->|display strings| API
     PathOv -->|annotated display| TPres
-    HighOv -->|pickup facts| Items
+    HighOv -->|route plan| TPres
+    TPres -->|item state| Items
     Sched -->|publishes ActiveSearch - worker to render| PathOv
     Sched -->|published search state| Render
     Render -->|render-side read seam| PathOv
@@ -266,11 +271,11 @@ the shipped graph.
 | Refresh coordination | `scheduler/` | `RefreshCoordinator` |
 | Path scheduler and diagnostics | `scheduler/` | `PathScheduler`, `PathRenderState`, `QueryResponder`, `DebugState` |
 | Plugin-message API and menu verbs | `api/` | `PluginMessageHandler`, `PluginMessageTargets`, `MenuVerbs` |
-| Transport presentation | `presentation/` | `PathAnnotator`, `RoutePlanner` |
+| Transport presentation | `presentation/` | `PathAnnotator`, `RoutePlanner`, `RoutePlan` |
 | Path and highlight overlays | `overlay/` | `PluginOverlays`, `PathTileOverlay`, `PathMinimapOverlay`, `PathMapOverlay`, `HighlightOverlay` |
 | TSV data loading | `transport/`, `transport/parser/` | `ResourceLoader`, `Transport`, `TransportType`, `Tsv` |
 | Pathfinder | `pathfinder/`, `pathfinder/astar/` | `PathfinderConfig`, `AStarPathfinder`, `ActiveSearch`, `BankVisitState` |
-| Sailing search | `pathfinder/sailing/` | `SailingPathfinder` |
+| Sailing search | `pathfinder/sailing/` | `SailingQuery`, `SeaSearch`, `SailingTransports`, `SailingFleet` |
 | Leagues | `leagues/` | `LeagueModeState`, `LeagueRegionChecker` |
 | Config panel | root package | `ShortestPathPanel`, `RestrictionListPanel`, `TransportFamilyCard` |
 | Plugin shell | root package | `ShortestPathPlugin`, `ShortestPathConfig` |
