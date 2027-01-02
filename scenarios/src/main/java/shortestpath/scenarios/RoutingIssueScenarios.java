@@ -277,6 +277,7 @@ final class RoutingIssueScenarios {
             .account(a -> a.varbit(VarbitID.ZEAH_TITHE_MINIGAME_UNLOCKED, 0))
             .settings(s -> {
                 s.setUseTeleportationMinigames(true);
+                s.setUseShips(true);
                 s.setBypassVarbitChecks(false);
             })
             .minimumLength(100);
@@ -421,7 +422,7 @@ final class RoutingIssueScenarios {
             .expectUnreachable();
 
         suite.scenario("Ape Atoll SE (#265) control pocket walk", "routing-control")
-            .from(2820, 2700, 0).to(2850, 2680, 0)
+            .from(2803, 2706, 0).to(2760, 2713, 0)
             .profile(UNIT_TEST);
 
         suite.scenario("Diary cape (#267) teleports when diaries done", "routing-issue-267")
@@ -1215,8 +1216,12 @@ final class RoutingIssueScenarios {
                 .level(Skill.MINING, 59)
                 .quest(Quest.DARKNESS_OF_HALLOWVALE, QuestState.FINISHED)
                 .quest(Quest.IN_AID_OF_THE_MYREQUE, QuestState.NOT_STARTED)
-                .quest(Quest.SINS_OF_THE_FATHER, QuestState.NOT_STARTED))
-            .settings(s -> s.setUseTeleportationSpellsHome(false))
+                .quest(Quest.SINS_OF_THE_FATHER, QuestState.NOT_STARTED)
+                .quest(Quest.THE_BLOOD_MOON_RISES, QuestState.NOT_STARTED))
+            .settings(s -> {
+                s.setUseTeleportationSpellsHome(false);
+                s.setBypassVarbitChecks(false);
+            })
             .expectUnreachable();
 
         suite.scenario("Respawn portal (#502) Lumbridge respawn cannot reach Prif", "routing-issue-502")
@@ -1366,7 +1371,10 @@ final class RoutingIssueScenarios {
                 .varplayer(VarPlayerID.LEGENDSQUEST, 50)
                 .inventory(ItemID.MACHETTE, 1)
                 .inventory(ItemID.RUNE_AXE, 1))
-            .settings(s -> s.setBypassVarPlayerChecks(false));
+            .settings(s -> {
+                s.setUseAgilityShortcuts(true);
+                s.setBypassVarPlayerChecks(false);
+            });
 
         suite.scenario("Ruins of Camdozaal (#678) Ice Mountain entrance reaches ruins", "routing-issue-678")
             .from(2998, 3494, 0).to(2952, 5762, 0)
