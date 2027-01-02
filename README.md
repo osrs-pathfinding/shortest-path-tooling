@@ -142,7 +142,9 @@ teleport focus (mid) or a greater one (end, maxed) for Summon Boat, Teleport to 
 | `sailing-aboard-to-mooring` | 300 pairs of a spot and a mooring land tile | Docking from a boat at sea where the route goes on, including islands only a boat reaches |
 
 A route that starts aboard starts on the smallest boat its profile has that could be at the spot (its hull fits
-there and its parts allow the water); a profile with none gets no route there. The last four tiers are written
+there and its parts allow the water); a profile with none gets no route there. A profile whose
+levels, quests or parts can't get it to a route's target is in the route's `negativeProfiles`
+(`scripts/sailing_accounts.py` holds the rules). The last four tiers are written
 from best-path's sea-charting table and the plugin's sailing layer, which they read for where the sea is and which
 boats fit; rewrite them when either changes:
 

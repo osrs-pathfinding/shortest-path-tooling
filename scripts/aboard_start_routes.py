@@ -4,13 +4,12 @@
 For each sea-charting spot the `sailing-sea` routes sail to, a route starts there aboard a boat and
 goes to the land place that route started from. Each account setup starts aboard the smallest of its
 boats that could be there: one whose hull fits on a tile near the spot (the sailing layer's fits bit
-for its kind) and that has the part the water needs. A setup with no such boat gets no route there,
-as its player couldn't be there.
+for its kind), that has the part the water needs, and that hazards it has no part for don't shut in.
+A setup with no such boat gets no route there, as its player couldn't be there.
 
-The parts each setup has are the best its Sailing and Construction levels build (CanonicalAccounts,
-and AccountPathfinderConfig.PART_LEVELS). A raft takes no part for fetid or crystal-flecked water:
-it has no room for an inoculation station and no keel. It can carry the eternal brazier, for icy
-water.
+The parts each setup has are the best its Sailing and Construction levels build (see
+sailing_accounts.py). A raft takes no part for fetid or crystal-flecked water: it has no room for an
+inoculation station and no keel. It can carry the eternal brazier, for icy water.
 
 Routes already tagged `sailing-aboard` are replaced; the rest of the corpus is kept as it is.
 
@@ -19,13 +18,11 @@ Usage:
 """
 
 import json
-import math
 import sys
 
+from sailing_accounts import AREA_BITS, KINDS, SETUP_AREAS, Sea, Tile
 from sea_target_routes import (
-    AREA_BITS,
     STARTS,
-    Tile,
     best_path_commit,
     by_task,
     charting_places,
@@ -35,48 +32,10 @@ from sea_target_routes import (
 )
 
 TIER = "sailing-aboard"
-# Area codes in the sailing layer: 1 open water, then 2 + each SeaArea's ordinal
-OPEN, TEMPOR_TANTRUM, FETID, CRYSTALLINE, KELP, NORTHERN = 1, 2, 3, 4, 5, 6
-KINDS = ["raft", "skiff", "sloop"]
-FITS_SHIFT = 3
-# The restricted areas each setup's parts let its boats enter
-SETUP_AREAS = {
-    "early": {TEMPOR_TANTRUM, FETID},
-    "mid": {TEMPOR_TANTRUM, FETID, CRYSTALLINE, KELP},
-    "end": {TEMPOR_TANTRUM, FETID, CRYSTALLINE, KELP, NORTHERN},
-    "maxed": {TEMPOR_TANTRUM, FETID, CRYSTALLINE, KELP, NORTHERN},
-}
-# The restricted areas a raft can never take a part for
-NO_RAFT_PART = {FETID, CRYSTALLINE}
-# How far from the spot a boat's tile may be, in tiles
-REACH = 8
-
-
-def can_enter(kind: str, setup: str, area: int) -> bool:
-    """Return whether the setup's boat of this kind may be in water of this area code."""
-    if area == OPEN:
-        return True
-    return area in SETUP_AREAS[setup] and not (kind == "raft" and area in NO_RAFT_PART)
-
-
-def start_tile(numbers: dict[Tile, int], kind: str, setup: str, spot: Tile) -> Tile | None:
-    """Return the tile nearest spot that the setup's boat of this kind could be on, or None."""
-    best = None
-    for dx in range(-REACH, REACH + 1):
-        for dy in range(-REACH, REACH + 1):
-            tile = (spot[0] + dx, spot[1] + dy)
-            n = numbers.get(tile, 0)
-            fits = n & (1 << (FITS_SHIFT + KINDS.index(kind)))
-            if not fits or not can_enter(kind, setup, n & AREA_BITS):
-                continue
-            d = math.hypot(dx, dy)
-            if d <= REACH and (best is None or d < best[0]):
-                best = (d, tile)
-    return None if best is None else best[1]
 
 
 def aboard_starts(
-    numbers: dict[Tile, int], spot: Tile, skipped: dict[str, int]
+    sea: Sea, spot: Tile, skipped: dict[str, int]
 ) -> dict[tuple[str, Tile], list[str]]:
     """Return the setups by the boat and tile each starts on at spot; setups alike share one.
 
@@ -86,7 +45,7 @@ def aboard_starts(
     starts = {}
     for setup in SETUP_AREAS:
         for kind in KINDS:
-            tile = start_tile(numbers, kind, setup, spot)
+            tile = sea.start_tile(kind, setup, spot)
             if tile is not None:
                 starts.setdefault((kind, tile), []).append(setup)
                 break
@@ -105,6 +64,7 @@ def main() -> None:
     tsv, zip_path, path = sys.argv[1], sys.argv[2], routes_path(sys.argv)
     commit = best_path_commit(tsv)
     numbers = sea_numbers(zip_path)
+    sea = Sea(numbers)
     routes = [r for r in json.loads(path.read_text()) if TIER not in r.get("tiers", [])]
     spots, written, skipped = 0, 0, dict.fromkeys(SETUP_AREAS, 0)
     for line_no, task, text, sea_name, x, y, plane in by_task(charting_places(tsv)):
@@ -113,7 +73,7 @@ def main() -> None:
         # The land place the sailing-sea route to this spot starts from
         land_name, land = STARTS[spots % len(STARTS)]
         spots += 1
-        for (kind, tile), setups in aboard_starts(numbers, (x, y), skipped).items():
+        for (kind, tile), setups in aboard_starts(sea, (x, y), skipped).items():
             written += 1
             source = charting_source(commit, line_no, task, text)
             route = {

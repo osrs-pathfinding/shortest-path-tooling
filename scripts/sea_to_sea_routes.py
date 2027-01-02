@@ -5,7 +5,9 @@ Pairs are drawn from the sea-charting spots the `sailing-sea` routes sail to, a 
 spots under 200 tiles apart, 200 to 600, and 600 or more, so routes range from a short sail to
 docking, travelling on land and boarding another boat. The draw is seeded, so the same corpus gives
 the same pairs. Each account setup starts aboard the smallest of its boats that could be at the
-first spot, as the `sailing-aboard` routes do; a setup with none gets no route.
+first spot, as the `sailing-aboard` routes do; a setup with none gets no route. A
+route's `negativeProfiles` are the setups with no boat that can get near the second spot
+(sailing_accounts.py).
 
 Routes already tagged `sailing-sea-to-sea` are replaced; the rest of the corpus is kept as it is.
 
@@ -18,9 +20,9 @@ import math
 import random
 import sys
 
-from aboard_start_routes import SETUP_AREAS, aboard_starts, skipped_note
+from aboard_start_routes import aboard_starts, skipped_note
+from sailing_accounts import AREA_BITS, SETUP_AREAS, Sea, expectation
 from sea_target_routes import (
-    AREA_BITS,
     Place,
     best_path_commit,
     by_task,
@@ -59,6 +61,7 @@ def main() -> None:
     tsv, zip_path, path = sys.argv[1], sys.argv[2], routes_path(sys.argv)
     commit = best_path_commit(tsv)
     numbers = sea_numbers(zip_path)
+    sea = Sea(numbers)
     spots = [
         p
         for p in by_task(charting_places(tsv))
@@ -70,7 +73,7 @@ def main() -> None:
     for a, b in pairs:
         _, task_a, text_a, sea_a, xa, ya, _ = spots[a]
         line_b, task_b, text_b, sea_b, xb, yb, _ = spots[b]
-        for (kind, tile), setups in aboard_starts(numbers, (xa, ya), skipped).items():
+        for (kind, tile), setups in aboard_starts(sea, (xa, ya), skipped).items():
             written += 1
             route = {
                 "id": f"sailing-sea-to-sea-{written:04d}",
@@ -87,6 +90,7 @@ def main() -> None:
             }
             if len(setups) < len(SETUP_AREAS):
                 route["profiles"] = setups
+            route |= expectation([s for s in setups if not sea.can_reach(s, (xb, yb))])
             routes.append(route)
     path.write_text(json.dumps(routes, indent=2, ensure_ascii=False) + "\n")
     print(
