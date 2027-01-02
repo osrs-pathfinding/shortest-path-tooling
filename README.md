@@ -285,3 +285,9 @@ python3 scripts/rebuild_bank_tsv.py
 
 - [`shortest-path`](https://github.com/Skretzo/shortest-path) — the plugin
   itself (carried here as the `shortest-path/` submodule).
+
+## License
+
+BSD 2-Clause, see [LICENSE](LICENSE): the same license as the plugin and
+RuneLite. Files that carry their own license notice keep it, such as the
+Gradle wrapper (Apache-2.0).
