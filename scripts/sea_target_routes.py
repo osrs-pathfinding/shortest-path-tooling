@@ -4,7 +4,8 @@
 Each sea-charting task's place that the plugin's sailing layer counts as sea (sailing/flags, area
 code not 0) becomes a route's target. Starts cycle through a fixed set of land places, so routes
 reach their boat by different walks, teleports and charters. Routes already tagged `sailing-sea` are
-replaced; the rest of the corpus is kept as it is.
+replaced; the rest of the corpus is kept as it is. A route's `negativeProfiles` are the account
+setups with no boat that can get near its spot (sailing_accounts.py).
 
 Usage:
   sea_target_routes.py CHARTING_TSV COLLISION_MAP_ZIP [ROUTES_JSON]
@@ -20,6 +21,8 @@ import zipfile
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from sailing_accounts import AREA_BITS, SETUP_AREAS, Sea, Tile, expectation
+
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
 
@@ -28,8 +31,6 @@ CHARTING_TSV = "src/main/resources/com/bestpath/data/charting.tsv"
 # The optional ROUTES_JSON argument's place in argv, and the corpus it defaults to
 ROUTES_ARG = 3
 ROUTES_JSON = "corpus/corpus/routes-v1.json"
-# The low bits of a sailing layer number: the tile's area code, 0 off the sea
-AREA_BITS = 7
 # Land starts the routes cycle through: varied places, so each reaches a boat its own way
 STARTS = [
     ("Lumbridge Swamp", (3230, 3155, 0)),
@@ -44,7 +45,6 @@ STARTS = [
     ("Shayzien", (1520, 3592, 0)),
 ]
 
-type Tile = tuple[int, int]
 type Place = tuple[int, int, str, str, int, int, int]
 
 
@@ -130,11 +130,12 @@ def main() -> None:
     """Replace the corpus's `sailing-sea` routes with one to each sea-charting spot at sea."""
     tsv, zip_path, path = sys.argv[1], sys.argv[2], routes_path(sys.argv)
     commit = best_path_commit(tsv)
-    sea = sea_codes(zip_path)
+    numbers = sea_numbers(zip_path)
+    sea = Sea(numbers)
     routes = [r for r in json.loads(path.read_text()) if TIER not in r.get("tiers", [])]
     added = 0
     for line_no, task, text, sea_name, x, y, plane in by_task(charting_places(tsv)):
-        if plane != 0 or (x, y) not in sea:
+        if plane != 0 or not numbers.get((x, y), 0) & AREA_BITS:
             continue
         start_name, start = STARTS[added % len(STARTS)]
         added += 1
@@ -150,6 +151,7 @@ def main() -> None:
                 "targetSource": charting_source(commit, line_no, task, text),
                 "allowTransports": True,
                 "tiers": [TIER],
+                **expectation([s for s in SETUP_AREAS if not sea.can_reach(s, (x, y))]),
             }
         )
     path.write_text(json.dumps(routes, indent=2, ensure_ascii=False) + "\n")

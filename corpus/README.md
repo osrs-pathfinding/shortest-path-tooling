@@ -27,7 +27,9 @@ Each route in `corpus/routes-v1.json` has these consumer-facing fields:
 - `tiers`: benchmark suites containing the route (`smoke`, `standard`, `full`). Every route is in
   `full`, except the `sailing` routes (`sailing-natural-*`), which are tagged only `sailing`;
 - `negativeProfiles`: optional account profiles expected to find the route unreachable. These are
-  hand-maintained expectations, not derived from any implementation.
+  expectations about the game, not derived from any implementation: hand-maintained, except those of
+  the written sailing tiers, which `scripts/sailing_accounts.py` works out from each account's levels,
+  quests and boat parts.
 
 `CanonicalCorpusTest` checks the file.
 
